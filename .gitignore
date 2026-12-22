@@ -1,0 +1,63 @@
+# Environments & Secrets
+.env
+.env.local
+.env.*.local
+backend/.env
+frontend/.env.local
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+backend/.venv/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Node / Next.js
+node_modules/
+frontend/node_modules/
+frontend/.next/
+frontend/out/
+frontend/dist/
+npm-debug.log*
+
+# Local Blackboard & Logs
+.blackboard/
+*.log
+.DS_Store
+Thumbs.db
+
+# Local databases and backups
+*.db
+*.sqlite
+*.sqlite3
+backend/data/
+**/backups/
+
+# Credentials and private keys
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Local qualification outputs
+qualification-results.json
+
+# Temporary and generated files
+*.tmp
+*.bak
+.DS_Store
+Thumbs.db
+
+# Generated test and TypeScript artifacts
+frontend/test-results/
+*.tsbuildinfo
+
+# Empty OneDrive placeholder — do not publish
+docs/external_qualification/FINAL_QUALIFICATION_DASHBOARD.md

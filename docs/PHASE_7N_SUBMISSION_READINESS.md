@@ -1,0 +1,11 @@
+# Phase 7N Hackathon Submission Readiness — ProofStack AI
+- **Project Name:** ProofStack AI
+- **Tagline:** From AI-generated answers to evidence-backed intelligence.
+- **Hackathon:** IRYS Presents Prove & Build — Hack2Skill (Challenge 02: Open-Source Engineering & Building)
+- **Submission Checklist:**
+  - [x] Problem & Solution documented (`README.md`, `docs/PRODUCT_REQUIREMENTS.md`)
+  - [x] Architecture & Mermaid diagrams (`README.md`, `docs/SYSTEM_ARCHITECTURE.md`)
+  - [x] Irys Stateful Swarms / `@iqidis/blackboard-mcp` integration & technical research (`docs/IRYS_TECHNICAL_RESEARCH.md`)
+  - [x] Judge demo script & sample corpus (`docs/PHASE_7M_JUDGE_DEMO_SCRIPT.md`, `samples/`)
+  - [ ] Live public demo URL & screenshots (pending external deployment approval in Phase 7K)
+  - [ ] Demo video & final Hack2Skill portal submission (user action)

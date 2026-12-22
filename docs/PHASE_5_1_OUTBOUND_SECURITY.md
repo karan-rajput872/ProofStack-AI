@@ -1,0 +1,3 @@
+# Phase 5.1 Outbound Security — ProofStack AI
+- **SSRF Controls (`url_verification_service.py`):** Allows `http`/`https` only; rejects control chars, malformed/out-of-range ports, embedded credentials, `localhost`, private/link-local/reserved/IPv4-mapped IPv6/6to4/Teredo IPs; enforces per-hop redirect validation (max 3 + loop detection) and `2 MB` streaming byte limit.
+- **Documented Limitation:** DNS rebinding TOCTOU between `socket.getaddrinfo` and `httpx` socket connect cannot be eliminated purely in Python without a custom SNI-aware IP-pinned transport or an outbound egress proxy; an egress proxy is recommended in production.

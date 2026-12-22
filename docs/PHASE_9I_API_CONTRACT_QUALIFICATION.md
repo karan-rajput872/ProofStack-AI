@@ -1,0 +1,2 @@
+# Phase 9I API Contract Qualification — ProofStack AI
+- `test_openapi_contract_matches_critical_frontend_routes_without_secrets` verifies `/openapi.json` exposes all 16 critical frontend routes (`/health`, `/api/v1/health`, `/api/v1/health/ready`, `/api/v1/system/status`, `/api/v1/auth/*`, `/api/v1/research-sessions`, `/api/v1/research-runs/*`, `/api/v1/reports/{report_id}/download`, `/api/v1/research-sessions/{session_id}/sources/url`) with zero secret values leaked.

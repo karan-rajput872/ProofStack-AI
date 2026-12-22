@@ -1,0 +1,4 @@
+# Phase 7I Browser E2E Qualification — ProofStack AI
+- **Automated Vitest + React Testing Library:** `10 passed (10)` in `pages.test.tsx`, plus `tsc --noEmit` (0 errors) and `next build` (`7/7` static pages + `/research-runs/[runId]`).
+- **Live Chrome DevTools E2E:** Local FastAPI (`127.0.0.1:8000`) and Next.js (`localhost:3000`) were started, and the `browser` subagent was invoked, but **BLOCKED** because Chrome remote debugging was not active (`DevToolsActivePort` ENOENT at `<USER_PROFILE>\AppData\Local\Google\Chrome\User Data\DevToolsActivePort`).
+- **API E2E Coverage:** Full multi-user Guest A/B isolation, HTTPS `Secure; SameSite=None` CSRF Origin checks, sample ingestion, 6-agent execution, report SHA-256 download, and restart persistence are verified in `backend/tests/test_phase6_e2e_qualification.py`.

@@ -1,0 +1,39 @@
+# Render Blueprint for ProofStack AI Backend (Free Tier)
+# Note: Do NOT put secrets here. Configure DATABASE_URL, CORS_ALLOWED_ORIGINS, and optional LLM keys in Render Dashboard.
+services:
+  - type: web
+    name: proofstack-ai-backend
+    runtime: docker
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    plan: free
+    healthCheckPath: /api/v1/health/ready
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: EXECUTION_MODE
+        value: demo
+      - key: LOG_LEVEL
+        value: INFO
+      - key: IRYS_INTEGRATION_MODE
+        value: unconfigured
+      - key: LLM_PROVIDER
+        value: none
+      - key: STORAGE_BACKEND
+        value: s3
+      - key: AUTH_SECRET_KEY
+        generateValue: true
+      - key: CORS_ALLOWED_ORIGINS
+        sync: false
+      - key: DATABASE_URL
+        sync: false
+      - key: S3_BUCKET_NAME
+        sync: false
+      - key: S3_REGION
+        value: auto
+      - key: S3_ENDPOINT_URL
+        sync: false
+      - key: S3_ACCESS_KEY_ID
+        sync: false
+      - key: S3_SECRET_ACCESS_KEY
+        sync: false

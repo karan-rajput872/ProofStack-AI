@@ -1,0 +1,5 @@
+Urban Air Pollution & Public Health Mitigation Brief (Sample Corpus A)
+
+Fine particulate matter (PM2.5) and nitrogen dioxide (NO2) from road traffic remain primary drivers of cardiovascular and respiratory morbidity in dense metropolitan corridors.
+
+City-level Low Emission Zones (LEZs) combined with bus fleet electrification reduced inner-city NO2 concentrations by 18% to 24% across monitored European corridors over a 3-year post-implementation window.

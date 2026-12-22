@@ -1,0 +1,4 @@
+# Phase 6M Security & Dependency Review — ProofStack AI
+- **No new packages added in Phase 6.**
+- **Critical Runtime Dependencies Audited:** `fastapi>=0.115.0,<1.0.0`, `uvicorn[standard]>=0.32.0,<1.0.0`, `sqlalchemy>=2.0.35,<3.0.0`, `alembic>=1.14.0,<2.0.0`, `psycopg[binary]>=3.2.0,<4.0.0`, `PyJWT>=2.9.0,<3.0.0` (`2.15.1`), `boto3>=1.35.0,<2.0.0` (`1.45.5`), `fpdf2>=2.8.0,<3.0.0` (`2.9.0`), `python-docx>=1.1.0,<2.0.0`, `httpx>=0.27.0,<1.0.0`, `mcp>=1.6.0,<2.0.0`, `next ^15.3.3` (`15.5.31`), `react ^19.1.0`, `@xyflow/react ^13.1.0`.
+- **Security Controls Verified:** `HS256` allowlist + `iss`/`aud`/`exp`/`nbf`/`jti` revocation, CSRF Origin/Referer guard on cookie mutations, SSRF streaming/IPv6/redirect guards (DNS rebinding TOCTOU documented), recursive secret redaction, `X-Request-ID`, and fail-closed `APP_ENV=production` config checks.
