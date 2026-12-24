@@ -107,9 +107,16 @@ function KnowledgeGraphInner() {
   }, [initialSessionId]);
 
   useEffect(() => {
-    if (sessionId) {
-      void loadGraphData(sessionId);
-    }
+    if (!sessionId) return;
+    let active = true;
+    void Promise.resolve().then(() => {
+      if (active) {
+        return loadGraphData(sessionId);
+      }
+    });
+    return () => {
+      active = false;
+    };
   }, [sessionId, loadGraphData]);
 
   async function handleSync() {

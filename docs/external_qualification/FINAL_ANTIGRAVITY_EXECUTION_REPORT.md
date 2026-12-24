@@ -33,13 +33,13 @@
 | Check | Command | Outcome | Exit Code |
 |---|---|---|---|
 | Unified Orchestrator | `powershell -ExecutionPolicy Bypass -File scripts\run_external_qualification.ps1` | `PARTIAL_LOCAL_PASS_EXTERNAL_BLOCKED` (`fails=0, blocked=4`, `55s`) | `0` |
-| Backend Pytest | `.\.venv\Scripts\python.exe -m pytest -v` | `70 passed, 1 skipped, 1 warning` (`295.15s`) | `0` |
+| Backend Pytest | `.\.venv\Scripts\python.exe -m pytest -v` | `83 passed, 1 skipped, 1 warning` (`297.08s`) | `0` |
 | Frontend Typecheck | `npm run typecheck` | `0 errors` | `0` |
 | Frontend Build | `npm run build` | `6/6 routes` | `0` |
 | Frontend Prod Audit | `npm audit --omit=dev` | `0 vulnerabilities` | `0` |
 | Frontend Full Audit | `npm audit` | `5 dev-only vulnerabilities` | `1` (advisory) |
 | Frontend Vitest | `npm test` | `10 passed` | `0` |
-| Playwright E2E | `npx playwright test --reporter=list` | `4 passed (13.7s)` | `0` |
+| Playwright E2E | `npx playwright test --reporter=list` | `4 passed (17.8s)` | `0` |
 | Local Backup & Verify | `backup_database.ps1` + `verify_backup.ps1` | `4,247,552` bytes, SHA-256 verified | `0` |
 | PostgreSQL (`qualify_postgres.py`) | `python scripts\qualify_postgres.py` | `BLOCKED — POSTGRESQL CREDENTIALS NOT CONFIGURED` (safe roundtrip & cleanup unit test `PASSED` locally) | `2` |
 | Object Storage (`qualify_object_storage.py`) | `python scripts\qualify_object_storage.py` | `BLOCKED — REAL OBJECT STORAGE NOT CONFIGURED` | `2` |

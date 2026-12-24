@@ -11,7 +11,7 @@ param(
 
 $ErrorActionPreference = "Stop"
 if (-not $ConfirmRestore) {
-    Write-Output "BLOCKED — Restoration requires explicit -ConfirmRestore flag. No files modified."
+    Write-Output "BLOCKED -- Restoration requires explicit -ConfirmRestore flag. No files modified."
     exit 2
 }
 
@@ -21,7 +21,7 @@ if ($LASTEXITCODE -ne 0) { exit 1 }
 if (Test-Path $TargetDb) {
     $Answer = Read-Host "Target database '$TargetDb' already exists. Type RESTORE to overwrite"
     if ($Answer -ne "RESTORE") {
-        Write-Output "ABORTED — User did not confirm overwrite."
+        Write-Output "ABORTED -- User did not confirm overwrite."
         exit 2
     }
 }
@@ -29,5 +29,5 @@ if (Test-Path $TargetDb) {
 $Parent = Split-Path -Parent $TargetDb
 if ($Parent -and -not (Test-Path $Parent)) { New-Item -ItemType Directory -Path $Parent -Force | Out-Null }
 Copy-Item -Path $BackupFile -Destination $TargetDb -Force
-Write-Output "PASS — Restored $BackupFile to $TargetDb"
+Write-Output "PASS -- Restored $BackupFile to $TargetDb"
 exit 0

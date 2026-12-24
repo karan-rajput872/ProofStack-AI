@@ -14,7 +14,7 @@ $SrcPath = if ([System.IO.Path]::IsPathRooted($SourceDb)) { $SourceDb } else { J
 $DstDir = if ([System.IO.Path]::IsPathRooted($BackupDir)) { $BackupDir } else { Join-Path $RepoRoot $BackupDir }
 
 if (-not (Test-Path $SrcPath)) {
-    Write-Output "BLOCKED — Source SQLite database not found at $SrcPath"
+    Write-Output "BLOCKED -- Source SQLite database not found at $SrcPath"
     exit 2
 }
 
@@ -34,5 +34,5 @@ $Manifest = @{
 $ManifestPath = "$BackupFile.sha256.json"
 $Manifest | ConvertTo-Json | Set-Content -Path $ManifestPath -Encoding UTF8
 
-Write-Output "PASS — Backup created: $BackupFile (SHA-256: $Hash)"
+Write-Output "PASS -- Backup created: $BackupFile (SHA-256: $Hash)"
 exit 0

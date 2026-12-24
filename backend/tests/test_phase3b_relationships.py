@@ -25,12 +25,15 @@ def _make_client(
     factory = sessionmaker(bind=engine, autoflush=False, autocommit=False)
 
     cfg = Settings(
+        _env_file=None,
         app_env="test",
         dev_database_url=db_url,
         upload_storage_dir=str(tmp_path / "uploads"),
         irys_blackboard_dir=str(tmp_path / "blackboards"),
         llm_provider="openai" if openai_key else "none",
+        gemini_api_key=None,
         openai_api_key=openai_key,
+        anthropic_api_key=None,
     )
     app = create_app(cfg)
     app.dependency_overrides[get_settings] = lambda: cfg
@@ -67,7 +70,13 @@ def test_alembic_0003_upgrade_and_downgrade(tmp_path: Path) -> None:
     command.upgrade(alembic_cfg, "head")
 
 
-def test_deterministic_discovery_dedup_and_review_workflow(tmp_path: Path) -> None:
+def test_deterministic_discovery_dedup_and_review_workflow(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    for var in ("GEMINI_API_KEY", "OPENAI_API_KEY", "ANTHROPIC_API_KEY", "LLM_PROVIDER", "EXECUTION_MODE"):
+        monkeypatch.delenv(var, raising=False)
+    get_settings.cache_clear()
+
     client, _ = _make_client(tmp_path)
     sid = client.post(
         "/api/v1/research-sessions",
@@ -220,6 +229,18 @@ def test_ai_candidate_validation_and_rejection_and_error_paths(
     ).json()
     assert res_to["ai_status"] == "failed"
     assert any("timed out" in w for w in res_to["warnings"])
+
+    # 3. Configured provider raising an exception with secret-like text -> failed & redacted
+    def _mock_secret_err(*args, **kwargs):
+        raise RuntimeError("https://api.openai.com?api_key=sk-secret-leak-999")
+
+    monkeypatch.setattr(httpx, "post", _mock_secret_err)
+    res_err = client.post(
+        f"/api/v1/research-sessions/{sid}/knowledge-graph/discover-relationships",
+        json={"include_ai": True},
+    ).json()
+    assert res_err["ai_status"] == "failed"
+    assert all("sk-secret-leak-999" not in w for w in res_err["warnings"])
 
 
 def test_relationship_workspace_isolation(tmp_path: Path) -> None:

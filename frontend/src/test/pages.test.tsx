@@ -7,6 +7,7 @@ import DashboardPage from "@/app/dashboard/page";
 import ResearchWorkspacePage from "@/app/research/page";
 import KnowledgeGraphPage from "@/app/knowledge-graph/page";
 import ResearchRunDetailPage from "@/app/research-runs/[runId]/page";
+import { IrysProvenancePanel } from "@/components/IrysProvenancePanel";
 import { Navbar } from "@/components/Navbar";
 
 vi.mock("next/navigation", () => ({
@@ -650,5 +651,211 @@ describe("ProofStack AI Phase 2 Frontend", () => {
     const btn = await screen.findByRole("button", { name: /Enter Demo/i });
     fireEvent.click(btn);
     expect(await screen.findByText("Guest: guest-abc123")).toBeInTheDocument();
+  });
+
+  it("renders IrysProvenancePanel status, preview, and UPLOAD_OUTCOME_UNKNOWN recovery warning", async () => {
+    const hash = "a".repeat(64);
+    vi.spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            enabled: false,
+            configured: false,
+            sdk_available: true,
+            wallet_configured: false,
+            rpc_configured: true,
+            wallet_status: "BLOCKED_WALLET_NOT_CONFIGURED",
+            funding_status: "BLOCKED_WALLET_NOT_CONFIGURED",
+            network: "devnet",
+            token: "ethereum",
+            gateway_url: "https://gateway.irys.xyz",
+            mainnet_allowed: false,
+            is_mock: false,
+            status: "DISABLED",
+            detail: "Irys Datachain uploads are disabled (IRYS_ENABLED=false).",
+          }),
+          { status: 200 },
+        ),
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            research_run_id: "run-123",
+            artifact_type: "research_execution_manifest",
+            schema_version: "2.0",
+            mime_type: "application/json",
+            content_size: 256,
+            content_hash: hash,
+            sanitization_status: "sanitized",
+            public_disclosure_warning: "Only sanitized metadata is disclosed.",
+            network: "devnet",
+            irys_status: "DISABLED",
+            manifest_preview: { schema_version: "2.0" },
+          }),
+          { status: 200 },
+        ),
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify([
+            {
+              id: "art-1",
+              research_run_id: "run-123",
+              artifact_type: "research_execution_manifest",
+              schema_version: "2.0",
+              content_hash: hash,
+              content_size: 256,
+              mime_type: "application/json",
+              sanitization_status: "sanitized",
+              upload_status: "UPLOAD_OUTCOME_UNKNOWN",
+              verification_status: "NOT_VERIFIED",
+              approved_by: "u-1",
+              approved_at: new Date().toISOString(),
+              created_at: new Date().toISOString(),
+              transactions: [
+                {
+                  id: "tx-1",
+                  artifact_id: "art-1",
+                  network: "devnet",
+                  token: "ethereum",
+                  transaction_id: null,
+                  uploader_address: null,
+                  gateway_url: null,
+                  is_mock: false,
+                  readback_at: null,
+                  verified_hash: null,
+                  verification_result: "OUTCOME_UNKNOWN",
+                  failure_code: "upload_outcome_unknown",
+                  failure_message: "Timed out after submission.",
+                  created_at: new Date().toISOString(),
+                },
+              ],
+            },
+          ]),
+          { status: 200 },
+        ),
+      );
+
+    render(<IrysProvenancePanel runId="run-123" />);
+    expect(await screen.findByText("Irys: DISABLED")).toBeInTheDocument();
+    expect(
+      await screen.findByText(/RPC Configured • BLOCKED_WALLET_NOT_CONFIGURED/i),
+    ).toBeInTheDocument();
+    expect(
+      await screen.findByText("Upload Outcome Unknown — Safe Recovery Required"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: /Recorded \(UPLOAD_OUTCOME_UNKNOWN\)/i }),
+    ).toBeDisabled();
+  });
+
+  it("renders IrysProvenancePanel funding estimate and VERIFIED artifact state", async () => {
+    const hash = "b".repeat(64);
+    vi.spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            enabled: true,
+            configured: true,
+            sdk_available: true,
+            wallet_configured: true,
+            rpc_configured: true,
+            wallet_status: "READY",
+            funding_status: "INSUFFICIENT_IRYS_BALANCE",
+            network: "devnet",
+            token: "ethereum",
+            gateway_url: "https://gateway.irys.xyz",
+            mainnet_allowed: false,
+            is_mock: false,
+            status: "READY",
+            detail: "Ready for Irys devnet uploads.",
+          }),
+          { status: 200 },
+        ),
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            research_run_id: "run-123",
+            artifact_type: "research_execution_manifest",
+            schema_version: "2.0",
+            mime_type: "application/json",
+            content_size: 256,
+            content_hash: hash,
+            sanitization_status: "sanitized",
+            public_disclosure_warning: "Only sanitized metadata is disclosed.",
+            network: "devnet",
+            irys_status: "READY",
+            manifest_preview: { schema_version: "2.0" },
+          }),
+          { status: 200 },
+        ),
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify([
+            {
+              id: "art-v",
+              research_run_id: "run-123",
+              artifact_type: "research_execution_manifest",
+              schema_version: "2.0",
+              content_hash: hash,
+              content_size: 256,
+              mime_type: "application/json",
+              sanitization_status: "sanitized",
+              upload_status: "VERIFIED",
+              verification_status: "VERIFIED",
+              approved_by: "u-1",
+              approved_at: new Date().toISOString(),
+              created_at: new Date().toISOString(),
+              transactions: [
+                {
+                  id: "tx-v",
+                  artifact_id: "art-v",
+                  network: "devnet",
+                  token: "ethereum",
+                  transaction_id: "real-tx-id-12345",
+                  uploader_address: "0x19E7E376E7C213B7E7e7e46cc70A5dD086DAff2A",
+                  gateway_url: "https://gateway.irys.xyz/real-tx-id-12345",
+                  is_mock: false,
+                  readback_at: new Date().toISOString(),
+                  verified_hash: hash,
+                  verification_result: "VERIFIED",
+                  failure_code: null,
+                  failure_message: null,
+                  created_at: new Date().toISOString(),
+                },
+              ],
+            },
+          ]),
+          { status: 200 },
+        ),
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            network: "devnet",
+            token: "ethereum",
+            bundler_url: "https://devnet.irys.xyz",
+            payload_bytes: 256,
+            price_atomic: "1000",
+            balance_atomic: "200",
+            sufficient: false,
+            funding_required_atomic: "800",
+            funding_status: "INSUFFICIENT_IRYS_BALANCE",
+            wallet_configured: true,
+            address: "0x19E7E376E7C213B7E7e7e46cc70A5dD086DAff2A",
+            detail: "Price=1000 atomic; status=INSUFFICIENT_IRYS_BALANCE.",
+            transaction_submitted: false,
+          }),
+          { status: 200 },
+        ),
+      );
+
+    render(<IrysProvenancePanel runId="run-123" />);
+    expect(await screen.findByText(/Est\. 1000 wei/i)).toBeInTheDocument();
+    expect(await screen.findByText(/Shortfall 800 wei/i)).toBeInTheDocument();
+    expect(await screen.findByText("real-tx-id-12345")).toBeInTheDocument();
+    expect(screen.getByText("VERIFIED")).toBeInTheDocument();
   });
 });

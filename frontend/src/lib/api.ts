@@ -1,4 +1,8 @@
 import type {
+  IrysArtifact,
+  IrysEligibilityPreview,
+  IrysFundingAssessment,
+  IrysStatus,
   ReportFormat,
   ReportType,
   ResearchReport,
@@ -467,6 +471,43 @@ export async function listSessionReports(
 
 export function getReportDownloadUrl(reportId: string): string {
   return `${getApiBaseUrl()}/api/v1/reports/${reportId}/download`;
+}
+
+export async function getIrysStatus(allowMock = false): Promise<IrysStatus> {
+  return apiRequest<IrysStatus>(`/api/v1/irys/status?allow_mock=${allowMock ? "true" : "false"}`);
+}
+
+export async function getIrysFunding(
+  payloadBytes = 1024,
+  allowMock = false,
+): Promise<IrysFundingAssessment> {
+  return apiRequest<IrysFundingAssessment>(
+    `/api/v1/irys/funding?payload_bytes=${payloadBytes}&allow_mock=${allowMock ? "true" : "false"}`,
+  );
+}
+
+export async function previewIrysManifest(runId: string): Promise<IrysEligibilityPreview> {
+  return apiRequest<IrysEligibilityPreview>(`/api/v1/irys/runs/${runId}/preview`);
+}
+
+export async function listIrysRunRecords(runId: string): Promise<IrysArtifact[]> {
+  return apiRequest<IrysArtifact[]>(`/api/v1/irys/runs/${runId}/records`);
+}
+
+export async function uploadIrysManifest(
+  runId: string,
+  payload: { approved: boolean; approved_content_hash?: string; allow_mock?: boolean },
+): Promise<IrysArtifact> {
+  return apiRequest<IrysArtifact>(`/api/v1/irys/runs/${runId}/upload`, {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function verifyIrysTransaction(txRecordId: string): Promise<IrysArtifact> {
+  return apiRequest<IrysArtifact>(`/api/v1/irys/transactions/${txRecordId}/verify`, {
+    method: "POST",
+  });
 }
 
 export interface AuthPrincipalInfo {

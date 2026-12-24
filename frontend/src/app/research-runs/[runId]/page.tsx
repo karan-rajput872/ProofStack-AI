@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 
 import { StatusBadge } from "@/components/StatusBadge";
+import { IrysProvenancePanel } from "@/components/IrysProvenancePanel";
 import {
   generateRunReport,
   getReportDownloadUrl,
@@ -67,7 +68,15 @@ export default function ResearchRunDetailPage() {
   }
 
   useEffect(() => {
-    void loadRun();
+    let active = true;
+    void Promise.resolve().then(() => {
+      if (active) {
+        return loadRun();
+      }
+    });
+    return () => {
+      active = false;
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [runId]);
 
@@ -298,6 +307,8 @@ export default function ResearchRunDetailPage() {
           </div>
         )}
       </section>
+
+      <IrysProvenancePanel runId={run.id} />
     </div>
   );
 }

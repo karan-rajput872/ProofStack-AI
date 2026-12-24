@@ -1,5 +1,6 @@
 """ORM models package."""
 
+from app.models.irys import IrysArtifact, IrysTransaction
 from app.models.knowledge_graph import (
     ClaimAssessment,
     KnowledgeGraphEdge,
@@ -47,6 +48,8 @@ __all__ = [
     "ContradictionRecord",
     "EvidenceRecord",
     "ExecutionEvent",
+    "IrysArtifact",
+    "IrysTransaction",
     "KnowledgeGraphEdge",
     "KnowledgeGraphNode",
     "RelationshipCandidate",

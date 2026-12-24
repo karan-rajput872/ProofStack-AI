@@ -61,6 +61,16 @@ $dkOut = (& "$PSScriptRoot\qualify_docker.ps1" -JsonOut $dkJson 2>&1) -join " "
 Record-Stage "Docker Runtime" $LASTEXITCODE $dkOut
 Remove-Item $dkJson -ErrorAction SilentlyContinue
 
+# 5b. Irys Qualification (Config, Mock/Offline, Live Devnet)
+$irysCfgOut = (& "$PSScriptRoot\qualify_irys_config.ps1" 2>&1) -join " "
+Record-Stage "Irys Configuration" $LASTEXITCODE $irysCfgOut
+
+$irysMockOut = (& "$PSScriptRoot\qualify_irys_mock.ps1" 2>&1) -join " "
+Record-Stage "Irys Mock & Offline Suite" $LASTEXITCODE $irysMockOut
+
+$irysLiveOut = (& "$PSScriptRoot\qualify_irys_live.ps1" 2>&1) -join " "
+Record-Stage "Irys Live Devnet" $LASTEXITCODE $irysLiveOut
+
 # 6. Local Backup & Verify Drill (non-destructive)
 $devDb = Join-Path $BackendDir "data\proofstack_dev.db"
 if (Test-Path $devDb) {
@@ -73,7 +83,7 @@ if (Test-Path $devDb) {
         Record-Stage "Local Backup Verification" $LASTEXITCODE $vfOut
     }
 } else {
-    Record-Stage "Local Backup Creation" 2 "BLOCKED — backend\data\proofstack_dev.db not present"
+    Record-Stage "Local Backup Creation" 2 "BLOCKED -- backend\data\proofstack_dev.db not present"
 }
 
 if (-not $SkipHeavySuites) {
@@ -106,7 +116,7 @@ $JsonPath = Join-Path $OutDir "qualification-results.json"
 $Report | ConvertTo-Json -Depth 5 | Set-Content -Path $JsonPath -Encoding UTF8
 
 $MdLines = @(
-    "# ProofStack AI — Final Qualification Dashboard",
+    "# ProofStack AI -- Final Qualification Dashboard",
     "",
     "**Timestamp:** $($Report.timestamp)  ",
     "**Overall Status:** ``$Overall``  ",

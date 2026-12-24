@@ -48,6 +48,8 @@ backend/data/
 
 # Local qualification outputs
 qualification-results.json
+artifacts/live_ai_qualification.json
+docs/external_qualification/*-before-*
 
 # Temporary and generated files
 *.tmp

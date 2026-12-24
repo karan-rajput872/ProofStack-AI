@@ -19,6 +19,22 @@ services:
         value: unconfigured
       - key: LLM_PROVIDER
         value: none
+      - key: GEMINI_MODEL
+        value: gemini-3.1-flash-lite
+      - key: GEMINI_FALLBACK_MODEL
+        value: gemini-2.5-flash
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: IRYS_ENABLED
+        value: "false"
+      - key: IRYS_ALLOW_MAINNET
+        value: "false"
+      - key: IRYS_FUNDING_AUTHORIZED
+        value: "false"
+      - key: IRYS_FUNDING_UNLOCK
+        value: "false"
+      - key: RATE_LIMIT_ENABLED
+        value: "true"
       - key: STORAGE_BACKEND
         value: s3
       - key: AUTH_SECRET_KEY

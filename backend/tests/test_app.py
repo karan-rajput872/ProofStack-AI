@@ -9,7 +9,7 @@ from app.main import create_app
 
 
 def _make_client(settings: Settings | None = None) -> TestClient:
-    cfg = settings or Settings()
+    cfg = settings or Settings(_env_file=None)
     app = create_app(cfg)
     app.dependency_overrides[get_settings] = lambda: cfg
     return TestClient(app)
@@ -35,7 +35,21 @@ def test_api_v1_health_returns_ok() -> None:
     assert data["execution_mode"] == "demo"
 
 
-def test_system_status_distinguishes_configured_and_operational() -> None:
+def test_system_status_distinguishes_configured_and_operational(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    for var in (
+        "GEMINI_API_KEY",
+        "OPENAI_API_KEY",
+        "ANTHROPIC_API_KEY",
+        "LLM_PROVIDER",
+        "DATABASE_URL",
+        "IRYS_INTEGRATION_MODE",
+        "EXECUTION_MODE",
+    ):
+        monkeypatch.delenv(var, raising=False)
+    get_settings.cache_clear()
+
     client = _make_client()
     response = client.get("/api/v1/system/status")
     assert response.status_code == 200
@@ -56,6 +70,28 @@ def test_system_status_distinguishes_configured_and_operational() -> None:
     llm = data["integrations"]["llm_provider"]
     assert llm["configured"] is False
     assert llm["operational"] is False
+
+
+def test_system_status_distinguishes_configured_but_unreachable_from_unconfigured() -> None:
+    cfg = Settings(
+        _env_file=None,
+        llm_provider="gemini",
+        gemini_api_key="test-fake-gemini-key-for-status-only",
+        database_url="postgresql+psycopg://user:pass@127.0.0.1:1/nonexistent_test_db",
+    )
+    client = _make_client(cfg)
+    response = client.get("/api/v1/system/status")
+    assert response.status_code == 200
+    data = response.json()
+
+    llm = data["integrations"]["llm_provider"]
+    assert llm["configured"] is True
+    assert llm["operational"] is False
+
+    db = data["integrations"]["database"]
+    assert db["configured"] is True
+    assert db["reachable"] is False
+    assert db["operational"] is False
 
 
 def test_invalid_live_mode_without_llm_key_reports_config_issue() -> None:

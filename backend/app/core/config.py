@@ -1,6 +1,7 @@
 """Application configuration and startup validation."""
 
 from functools import lru_cache
+from pathlib import Path
 from typing import Literal
 from urllib.parse import urlparse
 
@@ -8,6 +9,7 @@ from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
+_BACKEND_ENV_FILE = Path(__file__).resolve().parents[2] / ".env"
 _PLACEHOLDER_PREFIXES = ("your_", "replace_", "changeme", "example_")
 
 
@@ -26,7 +28,7 @@ class Settings(BaseSettings):
     """Environment-driven application settings."""
 
     model_config = SettingsConfigDict(
-        env_file=".env",
+        env_file=(str(_BACKEND_ENV_FILE), ".env"),
         env_file_encoding="utf-8",
         extra="ignore",
     )
@@ -46,6 +48,8 @@ class Settings(BaseSettings):
     max_upload_size_bytes: int = 10 * 1024 * 1024
 
     llm_provider: Literal["none", "gemini", "openai", "anthropic"] = "none"
+    gemini_model: str = "gemini-3.1-flash-lite"
+    gemini_fallback_model: str | None = "gemini-2.5-flash"
     gemini_api_key: str | None = Field(default=None, repr=False)
     openai_api_key: str | None = Field(default=None, repr=False)
     anthropic_api_key: str | None = Field(default=None, repr=False)
@@ -53,6 +57,19 @@ class Settings(BaseSettings):
     irys_integration_mode: Literal["unconfigured", "python_pkg", "mcp_stdio", "cli"] = "unconfigured"
     irys_blackboard_dir: str = "./.blackboard"
     irys_mcp_server_path: str | None = None
+
+    # Irys Datachain Upload & Verification (backend-only signer)
+    irys_enabled: bool = False
+    irys_network: Literal["devnet", "mainnet"] = "devnet"
+    irys_token: str = "ethereum"
+    irys_rpc_url: str | None = Field(default=None, repr=False)
+    irys_signer_private_key: str | None = Field(default=None, repr=False)
+    irys_gateway_url: str = "https://gateway.irys.xyz"
+    irys_upload_max_bytes: int = 1024 * 1024
+    irys_upload_timeout_seconds: float = 30.0
+    irys_verify_readback: bool = True
+    irys_allow_mainnet: bool = False
+    irys_use_mock: bool = False
 
     # Phase 5.1 Authentication & Guest Isolation
     auth_secret_key: str | None = Field(default=None, repr=False)
@@ -102,6 +119,9 @@ class Settings(BaseSettings):
         if self.database_url and self.database_url.strip():
             return self.database_url.strip()
         return self.dev_database_url
+
+    def irys_signer_configured(self) -> bool:
+        return is_real_secret(self.irys_signer_private_key)
 
     def active_llm_key_configured(self) -> bool:
         if self.llm_provider == "gemini":

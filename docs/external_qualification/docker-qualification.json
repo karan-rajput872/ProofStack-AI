@@ -1,0 +1,6 @@
+﻿{
+    "status":  "BLOCKED",
+    "timestamp":  "2026-12-22T18:37:33.9555584+05:30",
+    "component":  "docker",
+    "reason":  "BLOCKED -- CONTAINER RUNTIME NOT INSTALLED (docker and podman not found)"
+}

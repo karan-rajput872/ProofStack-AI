@@ -1,0 +1,11 @@
+{
+  "name": "proofstack-irys-bridge",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Isolated Node.js bridge for @irys/upload and @irys/upload-ethereum",
+  "dependencies": {
+    "@irys/upload": "0.0.15",
+    "@irys/upload-ethereum": "0.0.16"
+  }
+}

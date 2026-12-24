@@ -69,7 +69,11 @@ export default function DashboardPage() {
 
   useEffect(() => {
     const controller = new AbortController();
-    void loadDashboard(controller.signal);
+    void Promise.resolve().then(() => {
+      if (!controller.signal.aborted) {
+        return loadDashboard(controller.signal);
+      }
+    });
     return () => controller.abort();
   }, []);
 

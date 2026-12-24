@@ -1,0 +1,50 @@
+﻿{
+    "timestamp":  "2026-12-22T18:57:01.0705155+05:30",
+    "checks":  [
+                   {
+                       "name":  "Python",
+                       "status":  "PASS",
+                       "detail":  "Python 3.12.15"
+                   },
+                   {
+                       "name":  "Node.js",
+                       "status":  "PASS",
+                       "detail":  "v24.19.0"
+                   },
+                   {
+                       "name":  "Alembic Head",
+                       "status":  "PASS",
+                       "detail":  "0007_phase51_platform"
+                   },
+                   {
+                       "name":  "Backend Config Check",
+                       "status":  "PASS",
+                       "detail":  "CONFIG_CHECK=PASS"
+                   },
+                   {
+                       "name":  "PostgreSQL URL",
+                       "status":  "PASS",
+                       "detail":  "Configured in environment"
+                   },
+                   {
+                       "name":  "Object Storage (S3)",
+                       "status":  "PASS",
+                       "detail":  "Configured in environment"
+                   },
+                   {
+                       "name":  "Auth Secret",
+                       "status":  "PASS",
+                       "detail":  "Configured in environment"
+                   },
+                   {
+                       "name":  "Live AI Key",
+                       "status":  "PASS",
+                       "detail":  "Configured in environment"
+                   },
+                   {
+                       "name":  "Frontend Security Headers",
+                       "status":  "PASS",
+                       "detail":  "nosniff + DENY + Referrer-Policy configured"
+                   }
+               ]
+}

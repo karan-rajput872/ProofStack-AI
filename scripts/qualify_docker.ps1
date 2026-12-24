@@ -18,7 +18,7 @@ if (Get-Command docker -ErrorAction SilentlyContinue) {
 }
 
 if (-not $Runtime) {
-    $msg = "BLOCKED — CONTAINER RUNTIME NOT INSTALLED (docker and podman not found)"
+    $msg = "BLOCKED -- CONTAINER RUNTIME NOT INSTALLED (docker and podman not found)"
     Write-Output $msg
     if ($JsonOut) {
         $dir = Split-Path -Parent $JsonOut

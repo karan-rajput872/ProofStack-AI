@@ -126,3 +126,84 @@ export interface ResearchReport {
   failure_summary: string | null;
   created_at: string;
 }
+
+export interface IrysStatus {
+  enabled: boolean;
+  configured: boolean;
+  sdk_available: boolean;
+  wallet_configured: boolean;
+  rpc_configured?: boolean;
+  wallet_status?: string;
+  funding_status?: string;
+  network: string;
+  token: string;
+  gateway_url: string;
+  mainnet_allowed: boolean;
+  is_mock: boolean;
+  status: string;
+  detail: string;
+}
+
+export interface IrysFundingAssessment {
+  network: string;
+  token: string;
+  bundler_url: string;
+  payload_bytes: number;
+  price_atomic: string | null;
+  balance_atomic: string | null;
+  sufficient: boolean;
+  funding_required_atomic: string | null;
+  funding_status: string;
+  wallet_configured: boolean;
+  address: string | null;
+  detail: string;
+  transaction_submitted: boolean;
+}
+
+export interface IrysEligibilityPreview {
+  research_run_id: string;
+  artifact_type: string;
+  schema_version: string;
+  mime_type: string;
+  content_size: number;
+  content_hash: string;
+  sanitization_status: string;
+  public_disclosure_warning: string;
+  network: string;
+  irys_status: string;
+  manifest_preview: Record<string, unknown>;
+}
+
+export interface IrysTransaction {
+  id: string;
+  artifact_id: string;
+  network: string;
+  token: string;
+  transaction_id: string | null;
+  uploader_address: string | null;
+  gateway_url: string | null;
+  is_mock: boolean;
+  readback_at: string | null;
+  verified_hash: string | null;
+  verification_result: string;
+  failure_code: string | null;
+  failure_message: string | null;
+  created_at: string;
+}
+
+export interface IrysArtifact {
+  id: string;
+  research_run_id: string;
+  artifact_type: string;
+  schema_version: string;
+  content_hash: string;
+  content_size: number;
+  mime_type: string;
+  sanitization_status: string;
+  upload_status: string;
+  verification_status: string;
+  approved_by: string | null;
+  approved_at: string | null;
+  created_at: string;
+  transactions: IrysTransaction[];
+}
