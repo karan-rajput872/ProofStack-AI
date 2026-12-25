@@ -1,8 +1,11 @@
 {
   "component": "object_storage",
+  "provider": "supabase_s3",
+  "bucket_name": "proofstack-documents",
+  "qualification_type": "external_live",
   "status": "PASS",
-  "qualification_prefix": "sessions/qual-566feca64c20/",
-  "object_key": "sessions/qual-566feca64c20/e9a564e9d75349f1a38ef237419aa7fc.txt",
+  "qualification_prefix": "sessions/qual-3352f92aad4d/",
+  "object_key": "sessions/qual-3352f92aad4d/59736efd15bf41e3b3d56bde3a03865f.txt",
   "retained_object_key": null,
   "checks": {
     "endpoint_validation": "PASS",
@@ -15,6 +18,7 @@
     "verified_absence": "PASS",
     "cleanup_status": "CLEANUP_VERIFIED"
   },
+  "error_categories": [],
   "errors": {},
-  "timestamp": "2026-12-22T12:35:39.566762+00:00"
+  "timestamp": "2026-12-25T09:01:12.720000+00:00"
 }

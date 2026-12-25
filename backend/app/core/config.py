@@ -169,6 +169,19 @@ class Settings(BaseSettings):
                 issues.append(
                     "STORAGE_BACKEND=s3 requires S3_BUCKET_NAME, S3_ACCESS_KEY_ID, and S3_SECRET_ACCESS_KEY."
                 )
+            elif self.s3_endpoint_url and self.s3_endpoint_url.strip():
+                ep = self.s3_endpoint_url.strip()
+                ep_parsed = urlparse(ep)
+                if (
+                    any(ch.isspace() for ch in ep)
+                    or ep_parsed.scheme.lower() != "https"
+                    or not ep_parsed.hostname
+                    or ep_parsed.username is not None
+                    or ep_parsed.password is not None
+                ):
+                    issues.append(
+                        "S3_ENDPOINT_URL must be a valid https:// URL without whitespace or embedded credentials."
+                    )
             if any("localhost" in o or "127.0.0.1" in o for o in self.cors_origins_list):
                 issues.append(
                     "APP_ENV=production should not include localhost in CORS_ALLOWED_ORIGINS."

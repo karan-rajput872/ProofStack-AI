@@ -129,15 +129,20 @@ class S3StorageBackend:
             raise ValueError("Invalid object storage key.")
         return cleaned
 
-    def save(self, session_id: str, extension: str, data: bytes) -> StoredObjectMetadata:
-        safe_session = "".join(c for c in session_id if c.isalnum() or c == "-")
-        key = self._safe_key(f"sessions/{safe_session}/{uuid.uuid4().hex}{extension.lower()}")
+    def save_at_key(self, storage_reference: str, data: bytes) -> StoredObjectMetadata:
+        """Store object bytes at an explicit, validated storage key."""
+        key = self._safe_key(storage_reference)
         self._client.put_object(Bucket=self._bucket, Key=key, Body=data)
         return StoredObjectMetadata(
             storage_backend=self.backend_name,
             storage_reference=key,
             size_bytes=len(data),
         )
+
+    def save(self, session_id: str, extension: str, data: bytes) -> StoredObjectMetadata:
+        safe_session = "".join(c for c in session_id if c.isalnum() or c == "-")
+        key = f"sessions/{safe_session}/{uuid.uuid4().hex}{extension.lower()}"
+        return self.save_at_key(key, data)
 
     def _is_not_found_error(self, exc: Exception) -> bool:
         if isinstance(exc, (FileNotFoundError, KeyError)):
