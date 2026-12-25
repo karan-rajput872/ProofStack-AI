@@ -137,7 +137,14 @@ def logout_account(
         raw_token = session_cookie.strip()
     if raw_token:
         AuthService(db, settings).revoke_token(raw_token)
-    response.delete_cookie("proofstack_session", path="/")
+    is_prod = settings.app_env == "production"
+    response.delete_cookie(
+        "proofstack_session",
+        path="/",
+        httponly=True,
+        secure=is_prod,
+        samesite="none" if is_prod else "lax",
+    )
     return {"status": "logged_out"}
 
 

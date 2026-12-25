@@ -37,6 +37,22 @@ import type { ExecutionMode, SystemStatusResponse } from "@/types/system";
 
 const DEFAULT_API_BASE_URL = "http://localhost:8000";
 const SESSION_TOKEN_KEY = "proofstack_access_token";
+export const AUTH_CHANGE_EVENT = "proofstack:auth-change";
+
+export class ApiError extends Error {
+  status: number;
+  constructor(message: string, status: number) {
+    super(message);
+    this.name = "ApiError";
+    this.status = status;
+  }
+}
+
+export function notifyAuthChanged(): void {
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new CustomEvent(AUTH_CHANGE_EVENT));
+  }
+}
 
 export function getApiBaseUrl(): string {
   return process.env.NEXT_PUBLIC_API_BASE_URL?.trim() || DEFAULT_API_BASE_URL;
@@ -89,7 +105,7 @@ async function apiRequest<T>(path: string, init?: RequestInit): Promise<T> {
     } catch {
       // ignore non-JSON errors
     }
-    throw new Error(message);
+    throw new ApiError(message, response.status);
   }
 
   return (await response.json()) as T;
@@ -197,6 +213,12 @@ export async function startExecution(
       body: JSON.stringify({ execution_mode: executionMode, run_async: false }),
     },
   );
+}
+
+export async function getExecution(
+  executionId: string,
+): Promise<ExecutionResponse> {
+  return apiRequest<ExecutionResponse>(`/api/v1/executions/${executionId}`);
 }
 
 export async function listExecutions(
@@ -473,6 +495,30 @@ export function getReportDownloadUrl(reportId: string): string {
   return `${getApiBaseUrl()}/api/v1/reports/${reportId}/download`;
 }
 
+export async function downloadReport(
+  reportId: string,
+  filename: string,
+): Promise<void> {
+  const token = getStoredToken();
+  const response = await fetch(getReportDownloadUrl(reportId), {
+    method: "GET",
+    credentials: "include",
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+  });
+  if (!response.ok) {
+    throw new ApiError(`Failed to download report (${response.status})`, response.status);
+  }
+  const blob = await response.blob();
+  const url = window.URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  window.URL.revokeObjectURL(url);
+}
+
 export async function getIrysStatus(allowMock = false): Promise<IrysStatus> {
   return apiRequest<IrysStatus>(`/api/v1/irys/status?allow_mock=${allowMock ? "true" : "false"}`);
 }
@@ -530,6 +576,7 @@ export interface AuthTokenInfo {
 export async function createGuestSession(): Promise<AuthTokenInfo> {
   const res = await apiRequest<AuthTokenInfo>("/api/v1/auth/guest", { method: "POST" });
   setStoredToken(res.access_token);
+  notifyAuthChanged();
   return res;
 }
 
@@ -543,6 +590,7 @@ export async function registerUser(
     body: JSON.stringify({ email, password, display_name: displayName || null }),
   });
   setStoredToken(res.access_token);
+  notifyAuthChanged();
   return res;
 }
 
@@ -555,6 +603,7 @@ export async function loginUser(
     body: JSON.stringify({ email, password }),
   });
   setStoredToken(res.access_token);
+  notifyAuthChanged();
   return res;
 }
 
@@ -563,6 +612,7 @@ export async function logoutUser(): Promise<void> {
     await apiRequest("/api/v1/auth/logout", { method: "POST" });
   } finally {
     setStoredToken(null);
+    notifyAuthChanged();
   }
 }
 

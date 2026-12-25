@@ -69,7 +69,7 @@ export default function HomePage() {
               href="/research"
               className="inline-flex items-center gap-2 rounded-lg border border-zinc-700 bg-zinc-900 px-4 py-2 text-sm font-medium text-zinc-200 transition-colors hover:border-zinc-600 hover:bg-zinc-800"
             >
-              Launch Research Shell
+              Open Research Workspace
             </Link>
           </div>
         </div>
@@ -84,7 +84,7 @@ export default function HomePage() {
             Core Architecture Pillars
           </h2>
           <span className="text-xs text-zinc-500">
-            Phase 1 Foundation — Live orchestration planned in Phase 2
+            6-Agent Orchestration • Knowledge Graph • Reproducible Reports
           </span>
         </div>
 

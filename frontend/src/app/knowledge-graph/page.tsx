@@ -19,7 +19,10 @@ import {
   KnowledgeGraphTableFallback,
 } from "@/components/KnowledgeGraphCanvas";
 import { StatusBadge } from "@/components/StatusBadge";
+import { AuthRequiredNotice } from "@/components/AuthRequiredNotice";
 import {
+  ApiError,
+  AUTH_CHANGE_EVENT,
   discoverRelationships,
   getKnowledgeGraph,
   listRelationshipCandidates,
@@ -43,6 +46,7 @@ function KnowledgeGraphInner() {
   const [sessionId, setSessionId] = useState(initialSessionId);
   const [graph, setGraph] = useState<KnowledgeGraphResponse | null>(null);
   const [candidates, setCandidates] = useState<RelationshipCandidateView[]>([]);
+  const [authRequired, setAuthRequired] = useState(false);
 
   const [nodeType, setNodeType] = useState("");
   const [relationshipType, setRelationshipType] = useState("");
@@ -91,19 +95,31 @@ function KnowledgeGraphInner() {
   );
 
   useEffect(() => {
-    listSessions(20, 0)
-      .then((res) => {
-        const items = res.items ?? [];
-        setSessions(items);
-        if (!initialSessionId && items.length > 0) {
-          setSessionId(items[0].id);
-        }
-      })
-      .catch((err: unknown) => {
-        setError(
-          err instanceof Error ? err.message : "Failed to load sessions.",
-        );
-      });
+    const loadSessions = () => {
+      listSessions(20, 0)
+        .then((res) => {
+          const items = res.items ?? [];
+          setSessions(items);
+          setAuthRequired(false);
+          setError(null);
+          if (!initialSessionId && items.length > 0) {
+            setSessionId((prev) => prev || items[0].id);
+          }
+        })
+        .catch((err: unknown) => {
+          if (err instanceof ApiError && err.status === 401) {
+            setAuthRequired(true);
+            setError(null);
+          } else {
+            setError(
+              err instanceof Error ? err.message : "Failed to load sessions.",
+            );
+          }
+        });
+    };
+    loadSessions();
+    window.addEventListener(AUTH_CHANGE_EVENT, loadSessions);
+    return () => window.removeEventListener(AUTH_CHANGE_EVENT, loadSessions);
   }, [initialSessionId]);
 
   useEffect(() => {
@@ -170,6 +186,8 @@ function KnowledgeGraphInner() {
 
   return (
     <div className="space-y-6">
+      {authRequired && <AuthRequiredNotice />}
+
       <div className="flex flex-col justify-between gap-3 border-b border-zinc-800/80 pb-5 sm:flex-row sm:items-center">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight text-zinc-50">

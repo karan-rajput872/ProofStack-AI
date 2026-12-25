@@ -11,8 +11,11 @@ import {
 } from "lucide-react";
 
 import { StatusBadge } from "@/components/StatusBadge";
+import { AuthRequiredNotice } from "@/components/AuthRequiredNotice";
 import {
+  ApiError,
   archiveSession,
+  AUTH_CHANGE_EVENT,
   fetchSystemStatus,
   getApiBaseUrl,
   getWorkspaceIntelligenceDashboard,
@@ -40,22 +43,36 @@ export default function DashboardPage() {
   );
   const [recentRuns, setRecentRuns] = useState<ResearchRun[]>([]);
   const [totalSessions, setTotalSessions] = useState(0);
+  const [authRequired, setAuthRequired] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
   async function loadDashboard(signal?: AbortSignal) {
     try {
-      const [sysData, sessData, intelData, runsData] = await Promise.all([
-        fetchSystemStatus(signal),
-        listSessions(20, 0),
-        getWorkspaceIntelligenceDashboard(signal).catch(() => null),
-        listWorkspaceRuns(5, signal).catch(() => []),
-      ]);
+      const sysData = await fetchSystemStatus(signal);
       setStatus(sysData);
-      setSessions(sessData.items);
-      setIntel(intelData);
-      setRecentRuns(runsData);
-      setTotalSessions(sessData.total);
+      try {
+        const [sessData, intelData, runsData] = await Promise.all([
+          listSessions(20, 0),
+          getWorkspaceIntelligenceDashboard(signal).catch(() => null),
+          listWorkspaceRuns(5, signal).catch(() => []),
+        ]);
+        setSessions(sessData.items);
+        setIntel(intelData);
+        setRecentRuns(runsData);
+        setTotalSessions(sessData.total);
+        setAuthRequired(false);
+      } catch (authErr: unknown) {
+        if (authErr instanceof ApiError && authErr.status === 401) {
+          setSessions([]);
+          setIntel(null);
+          setRecentRuns([]);
+          setTotalSessions(0);
+          setAuthRequired(true);
+        } else {
+          throw authErr;
+        }
+      }
       setError(null);
     } catch (err: unknown) {
       if (err instanceof DOMException && err.name === "AbortError") return;
@@ -69,12 +86,19 @@ export default function DashboardPage() {
 
   useEffect(() => {
     const controller = new AbortController();
-    void Promise.resolve().then(() => {
-      if (!controller.signal.aborted) {
-        return loadDashboard(controller.signal);
-      }
-    });
-    return () => controller.abort();
+    const triggerLoad = () => {
+      void Promise.resolve().then(() => {
+        if (!controller.signal.aborted) {
+          return loadDashboard(controller.signal);
+        }
+      });
+    };
+    triggerLoad();
+    window.addEventListener(AUTH_CHANGE_EVENT, triggerLoad);
+    return () => {
+      controller.abort();
+      window.removeEventListener(AUTH_CHANGE_EVENT, triggerLoad);
+    };
   }, []);
 
   async function handleArchive(sessionId: string) {
@@ -116,7 +140,9 @@ export default function DashboardPage() {
         </Link>
       </div>
 
-      {!loading && !error && (
+      {!loading && authRequired && <AuthRequiredNotice />}
+
+      {!loading && !error && !authRequired && (
         <section
           aria-label="Session Metrics"
           className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4"
@@ -154,7 +180,7 @@ export default function DashboardPage() {
         </section>
       )}
 
-      {!loading && !error && intel && (
+      {!loading && !error && !authRequired && intel && (
         <section
           aria-label="Workspace Intelligence Metrics"
           className="space-y-3"

@@ -12,10 +12,13 @@ import {
 } from "lucide-react";
 
 import { StatusBadge } from "@/components/StatusBadge";
+import { AuthRequiredNotice } from "@/components/AuthRequiredNotice";
 import { IrysProvenancePanel } from "@/components/IrysProvenancePanel";
 import {
+  ApiError,
+  AUTH_CHANGE_EVENT,
+  downloadReport,
   generateRunReport,
-  getReportDownloadUrl,
   getResearchRunManifest,
   listRunReports,
   reproduceResearchRun,
@@ -47,6 +50,7 @@ export default function ResearchRunDetailPage() {
   const [reportType, setReportType] = useState<ReportType>("full_evidence_backed_report");
   const [reportFormat, setReportFormat] = useState<ReportFormat>("markdown");
   const [busy, setBusy] = useState(false);
+  const [authRequired, setAuthRequired] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -59,9 +63,15 @@ export default function ResearchRunDetailPage() {
       ]);
       setManifest(m);
       setReports(reps);
+      setAuthRequired(false);
       setError(null);
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Failed to load research run.");
+      if (err instanceof ApiError && err.status === 401) {
+        setAuthRequired(true);
+        setError(null);
+      } else {
+        setError(err instanceof Error ? err.message : "Failed to load research run.");
+      }
     } finally {
       setLoading(false);
     }
@@ -69,13 +79,16 @@ export default function ResearchRunDetailPage() {
 
   useEffect(() => {
     let active = true;
-    void Promise.resolve().then(() => {
-      if (active) {
-        return loadRun();
-      }
-    });
+    const triggerLoad = () => {
+      void Promise.resolve().then(() => {
+        if (active) return loadRun();
+      });
+    };
+    triggerLoad();
+    window.addEventListener(AUTH_CHANGE_EVENT, triggerLoad);
     return () => {
       active = false;
+      window.removeEventListener(AUTH_CHANGE_EVENT, triggerLoad);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [runId]);
@@ -115,6 +128,14 @@ export default function ResearchRunDetailPage() {
     return (
       <div className="rounded-xl border border-zinc-800 bg-zinc-900/40 p-6 text-sm text-zinc-400">
         Loading research run manifest...
+      </div>
+    );
+  }
+
+  if (authRequired) {
+    return (
+      <div className="space-y-4">
+        <AuthRequiredNotice />
       </div>
     );
   }
@@ -268,14 +289,17 @@ export default function ResearchRunDetailPage() {
                       {rep.content_hash ? `${rep.content_hash.slice(0, 12)}...` : "n/a"}
                     </p>
                   </div>
-                  <a
-                    href={getReportDownloadUrl(rep.id)}
-                    target="_blank"
-                    rel="noreferrer"
+                  <button
+                    type="button"
+                    onClick={() =>
+                      void downloadReport(rep.id, rep.filename).catch((e: unknown) =>
+                        setError(e instanceof Error ? e.message : "Download failed."),
+                      )
+                    }
                     className="inline-flex items-center gap-1 rounded border border-zinc-700 px-2.5 py-1 text-xs text-zinc-200 hover:bg-zinc-800"
                   >
                     <Download className="h-3 w-3" /> Download
-                  </a>
+                  </button>
                 </div>
               ))
             )}

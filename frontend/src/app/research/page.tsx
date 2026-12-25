@@ -17,12 +17,17 @@ import {
 } from "lucide-react";
 
 import { StatusBadge } from "@/components/StatusBadge";
+import { AuthRequiredNotice } from "@/components/AuthRequiredNotice";
 import {
+  ApiError,
+  AUTH_CHANGE_EVENT,
   compareResearchRuns,
   createSession,
+  downloadReport,
+  fetchSystemStatus,
   generateRunReport,
+  getExecution,
   getExecutionEvents,
-  getReportDownloadUrl,
   getSession,
   getSessionBlackboard,
   getSourceVerificationSummary,
@@ -96,6 +101,9 @@ function ResearchWorkspaceInner() {
 
   const [tab, setTab] = useState<InspectorTab>("summary");
   const [busy, setBusy] = useState(false);
+  const [execProgress, setExecProgress] = useState<string | null>(null);
+  const [liveAiAvailable, setLiveAiAvailable] = useState(false);
+  const [authRequired, setAuthRequired] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   async function refreshSessionData(sessionId: string) {
@@ -144,20 +152,36 @@ function ResearchWorkspaceInner() {
   }
 
   useEffect(() => {
-    listSessions(20, 0)
-      .then((data) => {
-        setSessions(data.items);
-        if (initialSessionId) {
-          void refreshSessionData(initialSessionId);
-        }
-      })
-      .catch((err: unknown) => {
-        setError(
-          err instanceof Error
-            ? err.message
-            : "Backend unreachable. Start FastAPI on port 8000.",
-        );
-      });
+    fetchSystemStatus()
+      .then((sys) => setLiveAiAvailable(Boolean(sys.integrations.llm_provider.operational)))
+      .catch(() => setLiveAiAvailable(false));
+
+    const loadWorkspaceSessions = () => {
+      listSessions(20, 0)
+        .then((data) => {
+          setSessions(data.items);
+          setAuthRequired(false);
+          setError(null);
+          if (initialSessionId) {
+            void refreshSessionData(initialSessionId);
+          }
+        })
+        .catch((err: unknown) => {
+          if (err instanceof ApiError && err.status === 401) {
+            setAuthRequired(true);
+            setError(null);
+          } else {
+            setError(
+              err instanceof Error
+                ? err.message
+                : "Backend unreachable. Start FastAPI on port 8000.",
+            );
+          }
+        });
+    };
+    loadWorkspaceSessions();
+    window.addEventListener(AUTH_CHANGE_EVENT, loadWorkspaceSessions);
+    return () => window.removeEventListener(AUTH_CHANGE_EVENT, loadWorkspaceSessions);
   }, [initialSessionId]);
 
   async function handleCreateSession(event: FormEvent<HTMLFormElement>) {
@@ -203,14 +227,29 @@ function ResearchWorkspaceInner() {
     if (!activeSession || busy) return;
     setBusy(true);
     setError(null);
+    setExecProgress("Starting 6-agent research execution...");
     try {
-      await startExecution(activeSession.id, activeSession.execution_mode);
+      const started = await startExecution(
+        activeSession.id,
+        activeSession.execution_mode,
+      );
+      let current = started;
+      const deadline = Date.now() + 90_000;
+      while (
+        (current.status === "queued" || current.status === "running") &&
+        Date.now() < deadline
+      ) {
+        setExecProgress(`Execution ${current.status} — awaiting 6-agent pipeline...`);
+        await new Promise((resolve) => setTimeout(resolve, 1000));
+        current = await getExecution(current.id);
+      }
       await refreshSessionData(activeSession.id);
       const updatedList = await listSessions(20, 0);
       setSessions(updatedList.items);
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "Execution failed.");
     } finally {
+      setExecProgress(null);
       setBusy(false);
     }
   }
@@ -265,6 +304,17 @@ function ResearchWorkspaceInner() {
         )}
       </div>
 
+      {authRequired && <AuthRequiredNotice />}
+
+      {execProgress && (
+        <div
+          role="status"
+          className="rounded-xl border border-violet-500/30 bg-violet-500/10 p-3 text-xs text-violet-200"
+        >
+          {execProgress}
+        </div>
+      )}
+
       {error && (
         <div
           role="alert"
@@ -293,7 +343,11 @@ function ResearchWorkspaceInner() {
             className="rounded-md border border-zinc-700 bg-zinc-950 px-2.5 py-1 text-xs text-zinc-200"
           >
             <option value="demo">Demo Mode (Deterministic)</option>
-            <option value="live">Live Mode (Requires API Key + Irys)</option>
+            <option value="live" disabled={!liveAiAvailable}>
+              {liveAiAvailable
+                ? "Live Mode (Gemini AI)"
+                : "Live Mode (Unavailable — Demo Mode Active)"}
+            </option>
           </select>
         </div>
 
@@ -806,16 +860,19 @@ function ResearchWorkspaceInner() {
                         Generated Reports ({reports.length})
                       </p>
                       {reports.slice(0, 3).map((rep) => (
-                        <a
+                        <button
                           key={rep.id}
-                          href={getReportDownloadUrl(rep.id)}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="flex items-center justify-between rounded border border-zinc-800 bg-zinc-950 px-2 py-1 text-[11px] text-sky-300 hover:bg-zinc-900"
+                          type="button"
+                          onClick={() =>
+                            void downloadReport(rep.id, rep.filename).catch((e: unknown) =>
+                              setError(e instanceof Error ? e.message : "Download failed."),
+                            )
+                          }
+                          className="flex w-full items-center justify-between rounded border border-zinc-800 bg-zinc-950 px-2 py-1 text-left text-[11px] text-sky-300 hover:bg-zinc-900"
                         >
                           <span className="truncate">{rep.filename}</span>
                           <Download className="h-3 w-3 shrink-0" />
-                        </a>
+                        </button>
                       ))}
                     </div>
                   )}
