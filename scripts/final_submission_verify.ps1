@@ -8,7 +8,8 @@ param(
     [switch]$Quick,
     [switch]$NoNetwork,
     [switch]$SkipBuild,
-    [switch]$SkipTests
+    [switch]$SkipTests,
+    [string]$JsonOut = ""
 )
 
 $ErrorActionPreference = "Stop"
@@ -135,6 +136,21 @@ try {
     Write-Output ""
     Write-Output "=== SUMMARY ==="
     $results | Format-Table -AutoSize
+    $summaryObj = [PSCustomObject]@{
+        branch = $branch
+        head = $head
+        final_verify = $(if ($failures -gt 0) { "FAIL" } else { "PASS" })
+        failures = $failures
+        checks = $results
+    }
+    Write-Output "=== JSON_SUMMARY ==="
+    $jsonText = $summaryObj | ConvertTo-Json -Depth 4
+    Write-Output $jsonText
+    if ($JsonOut) {
+        $outDir = Split-Path -Parent $JsonOut
+        if ($outDir -and -not (Test-Path $outDir)) { New-Item -ItemType Directory -Path $outDir -Force | Out-Null }
+        $jsonText | Set-Content -Path $JsonOut -Encoding UTF8
+    }
     if ($failures -gt 0) {
         Write-Output "FINAL_VERIFY=FAIL (failures=$failures)"
         exit 1

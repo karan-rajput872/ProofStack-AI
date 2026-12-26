@@ -1,5 +1,6 @@
 # 11 — Production Verification
 
+- **Published Commit:** `7c17e0dd1d30751ea0c0bfe0e5d52d344c005d14` (`main` == `origin/main`)
 - **Frontend URL:** `https://proofstack-ai-zeta.vercel.app/`
   - `/` → `HTTP 200` (`PASS`)
   - `/dashboard` → `HTTP 200` (`PASS`)
@@ -12,4 +13,3 @@
   - `storage`: `s3` (`proofstack-documents`, `operational: true`)
   - `llm_provider`: `none` (deterministic demo mode active)
   - `irys`: `unconfigured` (safety locks `false`)
-- **Published Commit vs Local Updates:** Production currently runs `095ad1c`. Local Grand Master additions (`layout.tsx` footer, `Navbar.tsx` Escape-key modal close, 2 new Vitest tests, `scripts/final_submission_verify.ps1`, and `docs/submission/08`–`17`) await user approval to commit and push.
