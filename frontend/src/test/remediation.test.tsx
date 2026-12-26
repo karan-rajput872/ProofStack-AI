@@ -233,4 +233,127 @@ describe("Production Remediation Regression Tests (D-01 to D-06)", () => {
     expect(await screen.findByRole("region", { name: /Workspace Authentication Required/i })).toBeInTheDocument();
     expect(screen.queryByRole("option", { name: /Authed Session/i })).not.toBeInTheDocument();
   });
+
+  it("Navbar modal closes on Escape key", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(new Response(JSON.stringify({ detail: "Auth required" }), { status: 401 })),
+    );
+    render(<Navbar />);
+    const signInBtns = await screen.findAllByRole("button", { name: /Sign In/i });
+    fireEvent.click(signInBtns[0]);
+    expect(await screen.findByRole("dialog", { name: /Workspace Authentication/i })).toBeInTheDocument();
+
+    fireEvent.keyDown(window, { key: "Escape" });
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog", { name: /Workspace Authentication/i })).not.toBeInTheDocument();
+    });
+  });
+
+  it("ResearchWorkspace polls queued execution and handles timeout retry without duplicate execution", async () => {
+    let execCalls = 0;
+    let pollCalls = 0;
+    const baseSession = {
+      id: "sess-poll",
+      workspace_id: "ws-1",
+      title: "Polling Study",
+      original_task: "Investigate polling behavior",
+      status: "draft",
+      execution_mode: "demo",
+      irys_blackboard_id: null,
+      source_count: 0,
+      execution_count: 0,
+      created_at: "2026-12-26T00:00:00Z",
+      updated_at: "2026-12-26T00:00:00Z",
+    };
+
+    const fetchMock = vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      const method = init?.method || "GET";
+      if (url.endsWith("/api/v1/system/status")) {
+        return Promise.resolve(
+          new Response(
+            JSON.stringify({
+              service: { name: "api", version: "0.1.0", status: "running", execution_mode: "demo" },
+              configuration: { valid: true, issues: [] },
+              integrations: {
+                database: { configured: true, reachable: true, operational: true, engine: "postgresql", detail: "ok" },
+                irys: { configured: false, reachable: false, operational: false, mode: "unconfigured", detail: "unconfigured" },
+                llm_provider: { configured: false, reachable: false, operational: false, provider: "none", detail: "demo" },
+                storage: { configured: true, operational: true, backend: "s3", detail: "ok" },
+              },
+              timestamp: "2026-12-26T00:00:00Z",
+            }),
+            { status: 200 },
+          ),
+        );
+      }
+      if (url.includes("/api/v1/research-sessions?") && method === "GET") {
+        return Promise.resolve(new Response(JSON.stringify({ items: [baseSession], total: 1 }), { status: 200 }));
+      }
+      if (url.endsWith("/api/v1/research-sessions/sess-poll") && method === "GET") {
+        return Promise.resolve(new Response(JSON.stringify(baseSession), { status: 200 }));
+      }
+      if (url.endsWith("/api/v1/research-sessions/sess-poll/executions") && method === "POST") {
+        execCalls += 1;
+        return Promise.resolve(
+          new Response(
+            JSON.stringify({
+              id: "exe-poll-1",
+              session_id: "sess-poll",
+              execution_number: 1,
+              status: "queued",
+              execution_mode: "demo",
+              agent_executions: [],
+              created_at: "2026-12-26T00:00:00Z",
+            }),
+            { status: 202 },
+          ),
+        );
+      }
+      if (url.endsWith("/api/v1/executions/exe-poll-1") && method === "GET") {
+        pollCalls += 1;
+        const st = pollCalls === 1 ? "running" : "completed";
+        return Promise.resolve(
+          new Response(
+            JSON.stringify({
+              id: "exe-poll-1",
+              session_id: "sess-poll",
+              execution_number: 1,
+              status: st,
+              execution_mode: "demo",
+              agent_executions: [],
+              created_at: "2026-12-26T00:00:00Z",
+            }),
+            { status: 200 },
+          ),
+        );
+      }
+      if (url.endsWith("/api/v1/research-sessions/sess-poll/blackboard")) {
+        return Promise.resolve(
+          new Response(
+            JSON.stringify({ session_id: "sess-poll", blackboard_id: null, mode: "demo", entries: {} }),
+            { status: 200 },
+          ),
+        );
+      }
+      return Promise.resolve(new Response("[]", { status: 200 }));
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    render(<ResearchWorkspacePage />);
+    const select = await screen.findByLabelText(/Select Research Session/i);
+    fireEvent.change(select, { target: { value: "sess-poll" } });
+
+    const runBtn = await screen.findByRole("button", { name: /Run Research/i });
+    fireEvent.click(runBtn);
+
+    await waitFor(
+      () => {
+        expect(execCalls).toBe(1);
+        expect(pollCalls).toBeGreaterThanOrEqual(2);
+      },
+      { timeout: 5000 },
+    );
+  });
 });

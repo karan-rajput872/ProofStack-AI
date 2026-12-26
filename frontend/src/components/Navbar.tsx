@@ -54,6 +54,17 @@ export function Navbar() {
     return () => window.removeEventListener(AUTH_CHANGE_EVENT, handler);
   }, []);
 
+  useEffect(() => {
+    if (!authModalOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setAuthModalOpen(false);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [authModalOpen]);
+
   async function handleEnterDemo() {
     setAuthBusy(true);
     setAuthError(null);
