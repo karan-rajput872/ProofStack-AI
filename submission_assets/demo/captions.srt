@@ -1,0 +1,34 @@
+1
+00:00:00,000 --> 00:00:15,000
+AI can generate answers in seconds, but trusting those answers is a different problem.
+Research needs evidence, transparency, and reproducibility. Meet ProofStack AI.
+
+2
+00:00:15,000 --> 00:00:35,000
+ProofStack AI organizes research into isolated workspaces backed by Neon PostgreSQL and private Supabase S3 storage.
+Click Enter Demo to start a clean guest session and open the Research Workspace.
+
+3
+00:00:35,000 --> 00:01:15,000
+Submit a research question and ProofStack AI coordinates six specialized agents:
+Planner, Analyst, Evidence, Contradiction, Verification, and Synthesis.
+
+4
+00:01:15,000 --> 00:01:45,000
+Inspect collected evidence linked to sources, and review conflicting findings surfaced explicitly in Contradictions.
+
+5
+00:01:45,000 --> 00:02:10,000
+Open the Knowledge Graph to explore persisted claims, evidence, and relationships interactively.
+
+6
+00:02:10,000 --> 00:02:35,000
+Every run produces an immutable reproducibility manifest and downloadable Markdown, PDF, or Word reports with SHA-256 checksums.
+
+7
+00:02:35,000 --> 00:02:50,000
+The Irys Provenance panel prepares sanitized v2.0 manifests with strict safety locks, building on our verified Devnet qualification.
+
+8
+00:02:50,000 --> 00:03:00,000
+ProofStack AI — research you can inspect, trace, and reproduce.

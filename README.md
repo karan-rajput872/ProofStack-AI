@@ -2,49 +2,82 @@
 
 **From AI-generated answers to evidence-backed intelligence.**
 
-Built for **IRYS Presents Prove & Build — Hack2Skill (Challenge 02: Open-Source Engineering & Building)**.
+Built for **IRYS Presents Prove & Build — Hack2Skill (Challenge 02: Build & Contribute)**.
+
+- **Live Frontend:** https://proofstack-ai-zeta.vercel.app/
+- **Backend Readiness:** https://proofstack-ai-backend.onrender.com/api/v1/health/ready
+- **Repository:** https://github.com/karan-rajput872/ProofStack-AI
+- **Licence:** [MIT](LICENSE)
 
 ---
 
 ## 1. Overview & Problem Statement
 
-ProofStack AI is an evidence-first autonomous research workspace that coordinates six specialised AI agents around a persistent shared **Blackboard** powered by the [Irys Stateful Swarms](https://github.com/dl1683/irys-stateful-swarms) (`@iqidis/blackboard-mcp`) architecture, paired with verifiable provenance on the **Irys Datachain** (`@irys/upload` + `@irys/upload-ethereum`).
-
-Current AI research workflows suffer from unsupported claims, fragmented context, lost agent state, undetected contradictions, and non-reproducible outputs. ProofStack AI solves this by connecting multi-agent execution, source provenance (SHA-256), contradiction detection, 10-dimension claim quality assessments, an interactive knowledge graph, reproducible `ResearchRun` manifests, multi-format report exports (Markdown, PDF, DOCX), and privacy-safe Irys Datachain provenance.
+ProofStack AI transforms AI-assisted research into an evidence-first, traceable, and reproducible process. Standard AI chat tools produce confident prose without persistent provenance, contradiction tracking, or reproducible run manifests. ProofStack AI coordinates six specialized agents around a structured Blackboard, links claims to source excerpts, surfaces conflicting evidence instead of hiding it, builds a navigable Knowledge Graph, and exports verifiable Markdown, PDF, and DOCX reports.
 
 ---
 
-## 2. System Architecture
+## 2. Core Features
+
+- **Six-Agent Research Orchestration:** `planner`, `analyst`, `evidence`, `contradiction`, `verification`, and `synthesis` agents with persisted execution events, retries, and `partially_completed` failure isolation.
+- **Evidence & Source Provenance:** PDF, DOCX, TXT, and CSV ingestion with SHA-256 checksums, SSRF-safe URL verification, and source-to-claim traceability.
+- **Contradiction & Gap Detection:** Distinguishes supporting, conflicting, and insufficient-evidence claims without fabricating consensus.
+- **Interactive Knowledge Graph:** `@xyflow/react` graph over persisted `kg_nodes`, `kg_edges`, and human-reviewable `kg_relationship_candidates`.
+- **Reproducible Runs & Multi-Format Reports:** Immutable `ResearchRun` snapshots (`/manifest`, `/reproduce`, `/compare`) and 7 report types exported as Markdown, PDF (`fpdf2`), and DOCX (`python-docx`) with `X-Content-SHA256`.
+- **Authentication & Workspace Isolation:** HS256 JWT / `HttpOnly` cookie auth (`scrypt` passwords, `auth_sessions` revocation), isolated `guest-*` demo workspaces, CSRF origin checks, and sliding-window rate limiting.
+- **Persistent Cloud Storage & Database:** Neon PostgreSQL (`alembic` head `0010_phase_irys_composite_fk`) and private Supabase S3-compatible storage (`proofstack-documents`, `ap-northeast-2`).
+- **Irys Datachain Provenance (Optional / Devnet Qualified):** Privacy-preserving manifest v2.0, Node SDK bridge (`@irys/upload@0.0.15` + `@irys/upload-ethereum@0.0.16`), and pinned-IP DNS-rebinding-safe gateway verification (locked `false` in production).
+
+---
+
+## 3. Architecture & Agent Workflow
 
 ```mermaid
 flowchart LR
-    U[Researcher / Guest] --> FE[Next.js 16 Frontend]
-    FE -->|HTTPS + JWT / Cookie + CSRF| API[FastAPI Backend]
+    U[Researcher / Guest] --> FE[Next.js 16 Frontend on Vercel]
+    FE -->|HTTPS + Bearer / Cookie + CSRF| API[FastAPI Backend on Render]
     API --> AUTH[HS256 Auth + Rate Limiter]
     API --> ORCH[6-Agent Orchestrator]
-    ORCH --> BB[IrysAdapter: MCP stdio / DB-Backed Demo Store]
-    API --> DB[(SQLite Dev / Neon PostgreSQL)]
-    API --> ST[(Local / Supabase S3 Storage)]
+    ORCH --> BB[IrysAdapter: MCP stdio / DB Demo Store]
+    API --> DB[(Neon PostgreSQL)]
+    API --> ST[(Supabase S3 Private Bucket)]
     API --> KG[Knowledge Graph & Claim Intelligence]
     API --> REP[Report Generator: MD / PDF / DOCX]
     API --> IRYS[IrysStorageService + Node SDK Bridge]
-    IRYS -->|Sepolia L1 Fund / Devnet Upload| DEVNET[(Irys Devnet + Gateway)]
+    IRYS -->|Devnet Qualified / Prod Locked| DEVNET[(Irys Devnet + Gateway)]
 ```
 
-### Core Capabilities
-- **Authentication & Guest Isolation:** HS256 JWTs (`PyJWT`), `scrypt` password hashing, `auth_sessions` revocation, server-issued isolated `guest-*` workspaces, and DB-backed sliding-window rate limiting (`HTTP 429`).
-- **Six-Agent Research Engine:** `planner`, `analyst`, `evidence`, `contradiction`, `verification`, and `synthesis` agents with bounded retries and `partially_completed` failure isolation.
-- **Irys Blackboard Integration:** Real stdio MCP client (`@iqidis/blackboard-mcp@0.1.3`) + isolated `DemoBlackboardStore` with `BlackboardStateRecord` DB recovery across restarts.
-- **Irys Datachain Provenance & Funding Safety:** Privacy-preserving manifest v2.0, mandatory 64-hex `approved_content_hash` + `409` drift guard, timestamp-free SHA-256 idempotency, crash-safe pre-broadcast `tx_id` persistence (`irys_funding_state.json`), 20% gas safety margin, `IRYS_FUNDING_MAX_WEI` cap, Mainnet block (`IRYS_ALLOW_MAINNET=false`), and pinned-IP DNS-rebinding-safe gateway readback (`irys_sdk_adapter.py`).
-- **Document Ingestion & Source Verification:** PDF, DOCX, TXT, CSV extraction, SHA-256 provenance, SSRF-safe URL verification (`http`/`https`, IPv4/IPv6/redirect-loop/2 MB streaming guards), and source-family clustering.
-- **Knowledge Graph & Claim Intelligence:** `kg_nodes`, `kg_edges`, `kg_relationship_candidates`, 10-dimension explainable `ClaimAssessment`s, normalized `Topic`s, research gaps, and recommendations.
-- **Reproducibility & Reporting:** Immutable secret-redacted `ResearchRun` snapshots, `/manifest`, `/reproduce`, deterministic `/compare`, and 7 report types exported in Markdown, PDF (`fpdf2`), and DOCX (`python-docx`) with `X-Content-SHA256`.
+```mermaid
+sequenceDiagram
+    participant User
+    participant Planner
+    participant Analyst
+    participant Evidence
+    participant Contradiction
+    participant Verification
+    participant Synthesis
+    User->>Planner: Submit research question
+    Planner->>Analyst: Structured plan & sub-tasks
+    Analyst->>Evidence: Candidate claims & patterns
+    Evidence->>Contradiction: Source-grounded excerpts
+    Contradiction->>Verification: Conflicts & open gaps
+    Verification->>Synthesis: Claim support & reliability audit
+    Synthesis->>User: Reproducible report & Knowledge Graph
+```
 
 ---
 
-## 3. Local Setup, Preview & Verification (Windows PowerShell)
+## 4. Technology Stack
 
-### Terminal 1 — Backend (`http://127.0.0.1:8000`)
+- **Frontend:** Next.js `16.5.3`, React `19.1.0`, TypeScript `5.8.3`, Tailwind CSS `4.1.8`, `@xyflow/react` `13.1.0`, `lucide-react`, Vitest `5.1.2`.
+- **Backend:** Python `3.12`, FastAPI, SQLAlchemy `2.1`, Pydantic v2, Alembic `1.20` (`0010_phase_irys_composite_fk`), `psycopg` `3.3`, `boto3`, `PyJWT`, `httpx`.
+- **Node / Irys Tooling:** Node.js `24` LTS, `@iqidis/blackboard-mcp@0.2.4` (Docker), `@irys/upload@0.0.15`, `@irys/upload-ethereum@0.0.16`.
+
+---
+
+## 5. Local Setup (Windows PowerShell)
+
+### Backend (`http://127.0.0.1:8000`)
 ```powershell
 cd backend
 Copy-Item .env.example .env
@@ -54,47 +87,50 @@ uv pip install --link-mode=copy --python .venv\Scripts\python.exe -r requirement
 .\.venv\Scripts\python.exe -m app.config_check
 .\.venv\Scripts\uvicorn.exe app.main:app --port 8000
 ```
-- **API Docs:** `http://127.0.0.1:8000/docs`
-- **Health Check:** `http://127.0.0.1:8000/health`
 
-### Terminal 2 — Frontend (`http://127.0.0.1:3000`)
+### Frontend (`http://127.0.0.1:3000`)
 ```powershell
 cd frontend
 Copy-Item .env.example .env.local
-npm install
+npm ci
 npm run dev
 ```
 
-### Automated Test & Qualification Commands
-```powershell
-# Node Irys bridge tests
-node --test backend\irys_bridge\test_bridge.mjs
+---
 
-# Backend full test suite
+## 6. Environment Variable Reference
+
+Never commit `.env` or `.env.local`. See [backend/.env.example](backend/.env.example) and [frontend/.env.example](frontend/.env.example):
+- **Backend Required in Production:** `APP_ENV=production`, `EXECUTION_MODE`, `DATABASE_URL`, `AUTH_SECRET_KEY`, `CORS_ALLOWED_ORIGINS`, `STORAGE_BACKEND=s3`, `S3_BUCKET_NAME`, `S3_REGION`, `S3_ENDPOINT_URL`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`.
+- **Optional / Safety-Locked:** `LLM_PROVIDER` (`none` in demo, `gemini` with `GEMINI_API_KEY`), `IRYS_ENABLED=false`, `IRYS_ALLOW_MAINNET=false`, `IRYS_FUNDING_AUTHORIZED=false`, `IRYS_FUNDING_UNLOCK=false`.
+- **Frontend:** `NEXT_PUBLIC_API_BASE_URL` (no backend secrets in `NEXT_PUBLIC_*`).
+
+---
+
+## 7. Testing & Verification
+
+```powershell
+# Backend (114 passed, 2 PG tests skipped when TEST_POSTGRES_URL is unset)
 cd backend; .\.venv\Scripts\python.exe -m pytest -v
 
-# Frontend typecheck, unit tests, and production build
-cd frontend; npm run typecheck; npx vitest run; npm run build
+# Node Irys bridge (9 passed)
+node --test backend\irys_bridge\test_bridge.mjs
 
-# Read-only Irys Devnet qualification checks
-powershell -ExecutionPolicy Bypass -File scripts\qualify_irys_live.ps1 -PreflightOnly
-powershell -ExecutionPolicy Bypass -File scripts\qualify_irys_live.ps1 -FundingCheck
-powershell -ExecutionPolicy Bypass -File scripts\qualify_irys_live.ps1 -FundingDryRun
-powershell -ExecutionPolicy Bypass -File scripts\qualify_irys_live.ps1 -InspectFundingState
-powershell -ExecutionPolicy Bypass -File scripts\qualify_irys_live.ps1 -PrepareOnly
+# Frontend (lint, typecheck, 17 Vitest tests, Next.js production build)
+cd frontend; npm run lint; npm run typecheck; npx vitest run; npm run build
 ```
 
 ---
 
-## 4. Demo Workflow
-1. Open `http://127.0.0.1:3000` and continue as a Guest or register/login.
-2. Create a research session and launch a 6-agent run from `/research`.
-3. Inspect collected evidence, contradictions, verification scores, and synthesized report in `/research-runs/[runId]`.
-4. Explore entity relationships in `/knowledge-graph`.
-5. Inspect Irys manifest preparation, privacy classification, and Devnet funding readiness in the **Irys Provenance Panel** (no upload occurs without explicit authorization).
+## 8. Known Limitations
+
+- **Public Demo Mode:** Live Render backend runs in deterministic `EXECUTION_MODE=demo` (`LLM_PROVIDER=none`) without a live Gemini key.
+- **Irys Production Locks:** `IRYS_ENABLED=false` and `IRYS_ALLOW_MAINNET=false` in production. Historical synthetic Devnet qualification passed (`E5c1YAm9pShEPTzUaUqBkPz9V1mHjatKCdMPx3Nd9BSn`, SHA-256 `77cd1a232e13d3a32b40b5526c61d991d5111577456100181b753e587640d44d`).
+- **PostgreSQL Test Skips:** Local `pytest` skips 2 PostgreSQL-specific tests when `TEST_POSTGRES_URL` is unset.
 
 ---
 
-## 5. Known Limitations & Qualification Status
-- **Irys Devnet Qualification (`VERIFIED`):** Sepolia Devnet funding (`0xe4b0cff06dd5b6fc7bea669651064cc138f02ad4813bff4dc2fb28c0b5bcd9dd`, `0x0dc9f084a8a4de8326689c61f39599b01c7591a2898f9d24170a6fd7b7aa1ddd`) and single synthetic Devnet upload (`E5c1YAm9pShEPTzUaUqBkPz9V1mHjatKCdMPx3Nd9BSn`, `164` bytes, SHA-256 `77cd1a232e13d3a32b40b5526c61d991d5111577456100181b753e587640d44d`) passed live gateway readback verification (`https://gateway.irys.xyz/E5c1YAm9pShEPTzUaUqBkPz9V1mHjatKCdMPx3Nd9BSn`). Devnet retains uploads for ~60 days; Mainnet remains blocked (`IRYS_ALLOW_MAINNET=false`) and execution locks remain disabled (`IRYS_ENABLED=false`, `IRYS_FUNDING_AUTHORIZED=false`, `IRYS_FUNDING_UNLOCK=false`).
-- **Docker & Live PostgreSQL Suite (`BLOCKED_EXTERNAL`):** Local `psql`, `docker`, and `TEST_POSTGRES_URL` are unavailable on this host, so PostgreSQL `0010` integration tests (`test_postgres_irys_composite_fk_when_configured`, `test_postgres_integration_when_configured`) remain explicitly skipped unless a disposable `0010`-migrated test database is targeted.
+## 9. Documentation, Contributing & Licence
+
+- [Architecture](docs/ARCHITECTURE.md) • [API Reference](docs/API_REFERENCE.md) • [Irys Integration](docs/IRYS_INTEGRATION.md) • [Security](docs/SECURITY.md) • [Deployment Runbook](docs/DEPLOYMENT_RUNBOOK.md) • [Contributing](docs/CONTRIBUTING.md)
+- Licensed under the [MIT License](LICENSE).

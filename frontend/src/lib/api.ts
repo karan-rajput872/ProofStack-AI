@@ -48,9 +48,9 @@ export class ApiError extends Error {
   }
 }
 
-export function notifyAuthChanged(): void {
+export function notifyAuthChanged(principal?: AuthPrincipalInfo | null): void {
   if (typeof window !== "undefined") {
-    window.dispatchEvent(new CustomEvent(AUTH_CHANGE_EVENT));
+    window.dispatchEvent(new CustomEvent(AUTH_CHANGE_EVENT, { detail: principal }));
   }
 }
 
@@ -576,7 +576,12 @@ export interface AuthTokenInfo {
 export async function createGuestSession(): Promise<AuthTokenInfo> {
   const res = await apiRequest<AuthTokenInfo>("/api/v1/auth/guest", { method: "POST" });
   setStoredToken(res.access_token);
-  notifyAuthChanged();
+  notifyAuthChanged({
+    workspace_id: res.workspace_id,
+    auth_method: "jwt_guest",
+    user_id: res.user_id,
+    is_guest: true,
+  });
   return res;
 }
 
@@ -590,7 +595,12 @@ export async function registerUser(
     body: JSON.stringify({ email, password, display_name: displayName || null }),
   });
   setStoredToken(res.access_token);
-  notifyAuthChanged();
+  notifyAuthChanged({
+    workspace_id: res.workspace_id,
+    auth_method: "jwt_user",
+    user_id: res.user_id,
+    is_guest: false,
+  });
   return res;
 }
 
@@ -603,7 +613,12 @@ export async function loginUser(
     body: JSON.stringify({ email, password }),
   });
   setStoredToken(res.access_token);
-  notifyAuthChanged();
+  notifyAuthChanged({
+    workspace_id: res.workspace_id,
+    auth_method: "jwt_user",
+    user_id: res.user_id,
+    is_guest: false,
+  });
   return res;
 }
 
@@ -612,7 +627,7 @@ export async function logoutUser(): Promise<void> {
     await apiRequest("/api/v1/auth/logout", { method: "POST" });
   } finally {
     setStoredToken(null);
-    notifyAuthChanged();
+    notifyAuthChanged(null);
   }
 }
 

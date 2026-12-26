@@ -42,7 +42,14 @@ export function Navbar() {
 
   useEffect(() => {
     syncIdentity();
-    const handler = () => syncIdentity();
+    const handler = (event: Event) => {
+      const detail = (event as CustomEvent<AuthPrincipalInfo | null | undefined>).detail;
+      if (detail !== undefined) {
+        setIdentity(detail);
+      } else {
+        syncIdentity();
+      }
+    };
     window.addEventListener(AUTH_CHANGE_EVENT, handler);
     return () => window.removeEventListener(AUTH_CHANGE_EVENT, handler);
   }, []);

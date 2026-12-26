@@ -102,9 +102,28 @@ function ResearchWorkspaceInner() {
   const [tab, setTab] = useState<InspectorTab>("summary");
   const [busy, setBusy] = useState(false);
   const [execProgress, setExecProgress] = useState<string | null>(null);
+  const [timedOutExecId, setTimedOutExecId] = useState<string | null>(null);
   const [liveAiAvailable, setLiveAiAvailable] = useState(false);
   const [authRequired, setAuthRequired] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  function clearWorkspaceState() {
+    setSessions([]);
+    setActiveSession(null);
+    setSources([]);
+    setEvidence([]);
+    setClaims([]);
+    setContradictions([]);
+    setGaps([]);
+    setExecutions([]);
+    setEvents([]);
+    setBlackboard(null);
+    setRuns([]);
+    setVerSummary(null);
+    setReports([]);
+    setComparison(null);
+    setTimedOutExecId(null);
+  }
 
   async function refreshSessionData(sessionId: string) {
     try {
@@ -168,6 +187,7 @@ function ResearchWorkspaceInner() {
         })
         .catch((err: unknown) => {
           if (err instanceof ApiError && err.status === 401) {
+            clearWorkspaceState();
             setAuthRequired(true);
             setError(null);
           } else {
@@ -227,6 +247,7 @@ function ResearchWorkspaceInner() {
     if (!activeSession || busy) return;
     setBusy(true);
     setError(null);
+    setTimedOutExecId(null);
     setExecProgress("Starting 6-agent research execution...");
     try {
       const started = await startExecution(
@@ -243,6 +264,9 @@ function ResearchWorkspaceInner() {
         await new Promise((resolve) => setTimeout(resolve, 1000));
         current = await getExecution(current.id);
       }
+      if (current.status === "queued" || current.status === "running") {
+        setTimedOutExecId(current.id);
+      }
       await refreshSessionData(activeSession.id);
       const updatedList = await listSessions(20, 0);
       setSessions(updatedList.items);
@@ -250,6 +274,25 @@ function ResearchWorkspaceInner() {
       setError(err instanceof Error ? err.message : "Execution failed.");
     } finally {
       setExecProgress(null);
+      setBusy(false);
+    }
+  }
+
+  async function handleCheckExecutionStatus(executionId: string) {
+    if (!activeSession || busy) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const current = await getExecution(executionId);
+      if (current.status !== "queued" && current.status !== "running") {
+        setTimedOutExecId(null);
+      }
+      await refreshSessionData(activeSession.id);
+      const updatedList = await listSessions(20, 0);
+      setSessions(updatedList.items);
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "Failed to refresh execution status.");
+    } finally {
       setBusy(false);
     }
   }
@@ -312,6 +355,26 @@ function ResearchWorkspaceInner() {
           className="rounded-xl border border-violet-500/30 bg-violet-500/10 p-3 text-xs text-violet-200"
         >
           {execProgress}
+        </div>
+      )}
+
+      {timedOutExecId && (
+        <div
+          role="alert"
+          className="flex flex-col justify-between gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-200 sm:flex-row sm:items-center"
+        >
+          <span>
+            Polling timed out for execution <code className="font-mono">{timedOutExecId}</code>.
+            The research pipeline may still be running remotely.
+          </span>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => void handleCheckExecutionStatus(timedOutExecId)}
+            className="shrink-0 rounded-md border border-amber-400/40 bg-amber-500/20 px-2.5 py-1 font-medium text-amber-100 hover:bg-amber-500/30 disabled:opacity-50"
+          >
+            Check Execution Status
+          </button>
         </div>
       )}
 
